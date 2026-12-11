@@ -80,8 +80,24 @@ devHelp = {
 	L.CMD_HELP_DEBUG,
 	L.CMD_HELP_TEST,
 	L.CMD_HELP_TOAST,
+	L.CMD_HELP_ANNOUNCE,
 	L.CMD_HELP_RESET,
 }
+
+-- Annonce de test : /hff annonce [id du haut fait] (294 par défaut). Part
+-- après ANNOUNCE_TEST_DELAY secondes, sans touche frappée, comme une vraie
+-- annonce (un envoi lancé par une touche peut passer là où l'addon seul ne
+-- le peut pas).
+local ANNOUNCE_TEST_DELAY = 3
+local ANNOUNCE_TEST_DEFAULT = 294
+handlers.annonce = function(argument)
+	local achievementID = tonumber(argument) or ANNOUNCE_TEST_DEFAULT
+	Log.Info(L.ANNOUNCE_TEST, ANNOUNCE_TEST_DELAY)
+	C_Timer.After(ANNOUNCE_TEST_DELAY, function()
+		ns.Announce:Send({ achievementID })
+	end)
+end
+handlers.announce = handlers.annonce
 
 -- Toasts de test : /hff toast [nombre] ou /hff toast resume
 handlers.toast = function(argument)

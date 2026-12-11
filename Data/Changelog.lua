@@ -17,6 +17,57 @@ local _, ns = ...
 
 ns.Data.changelog = {
 	{
+		version = "1.4.0",
+		enUS = [[
+### Fixes
+
+- **Lord Valthalak Laid to Rest** now counts for every class (before: Alliance druids only).
+- **Exploration**: places with no piece of map (5 on Zephras Isle, 1 in Mulgore and in Riverglades) no longer unlock exploration achievements before the whole map is revealed.
+- **Tracking**: no more error about secret auras (for example when changing specialization). HF Forever's tracked achievements now show below the game's objective tracker instead of inside it.
+
+### New achievements (23)
+
+- **Feast of Winter Veil** (new **World Events** category): 10 achievements per faction, from the feast's quests to snowballs, mistletoe and cooking, and **Merrymaker** for all of them. Snowballs, mistletoe, the fruitcake and cooking only count during the feast, with HF Forever installed.
+- **Going Down?**: fall 65 yards without dying. Slowed falls and landings in water do not count.
+- **Darwin Award**: die from drowning, fatigue, falling, and fire or lava.
+- **Dual Talent Specialization** and **Happy Camper** (set up camp 50 times).
+- **WoW: Forever reputations**: exalted with each of the 7 factions open to both sides, plus **Hero of Forever** for all of them.
+- **Attunement: Onyxia's Lair**: obtain the Drakefire Amulet.
+
+### New features
+
+- **Announcement**: when you earn an achievement, your character says it to their group (and in /say in instances), then cheers. Can be turned off in the options.
+- **Movable toasts**: right-click the minimap button, then **Move the toasts**.
+- **Achievement links**: Shift-click an achievement to write it in the chat. Players with HF Forever can hover it and click it; the others see its name.
+- **Statistics** tab: HF Forever's own counters (rares killed, highest fall, tabards...) and the game's statistics.
+- **Creature tooltips**: hovering a rare shows the achievement that asks for it, and whether you already killed it.
+]],
+		frFR = [[
+### Corrections
+
+- **Seigneur Valthalak tué** compte maintenant pour toutes les classes (avant : druides de l'Alliance seulement).
+- **Exploration** : les endroits sans morceau de carte (5 sur l'île de Zéphras, 1 à Mulgore et aux Rives Claires) ne débloquent plus les hauts faits d'exploration avant que toute la carte soit révélée.
+- **Suivi** : plus d'erreur sur les auras secrètes (par exemple au changement de spécialisation). Les hauts faits suivis de HF Forever s'affichent maintenant sous le suivi des objectifs du jeu, et non plus dedans.
+
+### Nouveaux hauts faits (23)
+
+- **Fête du Voile d'hiver** (nouvelle catégorie **Événements mondiaux**) : 10 hauts faits par camp, des quêtes de la fête aux boules de neige, au gui et à la cuisine, et **Joyeuses fêtes !** pour tous. Boules de neige, gui, gâteau et cuisine ne comptent que pendant la fête, avec HF Forever installé.
+- **On descend ?** : faire une chute de 65 mètres sans mourir. Les chutes ralenties et les arrivées dans l'eau ne comptent pas.
+- **Prix Darwin** : mourir noyé, d'épuisement, d'une chute et dans le feu ou la lave.
+- **Double spécialisation des talents** et **Camping Paradis** (établir 50 campements).
+- **Réputations de WoW: Forever** : exalté auprès de chacune des 7 factions ouvertes aux deux camps, plus **Héros de Forever** pour toutes.
+- **Harmonisation : repaire d'Onyxia** : obtenir l'amulette drakefeu.
+
+### Nouveautés
+
+- **Annonce** : quand vous obtenez un haut fait, votre personnage l'annonce à son groupe (et en /dire en instance), puis acclame. Désactivable dans les options.
+- **Toasts déplaçables** : clic droit sur le bouton de la minimap, puis **Déplacer les toasts**.
+- **Liens de hauts faits** : Maj + clic sur un haut fait pour l'écrire dans le chat. Les joueurs qui ont HF Forever peuvent le survoler et cliquer dessus ; les autres voient son nom.
+- Onglet **Statistiques** : les compteurs de HF Forever (rares tués, plus haute chute, tabards...) et les statistiques du jeu.
+- **Infobulle des créatures** : au survol d'un rare, le haut fait qui le demande, et si vous l'avez déjà tué.
+]],
+	},
+	{
 		version = "1.3.1",
 		enUS = [[
 ### Fixes

@@ -28,6 +28,8 @@ local CAT = {
 	DUNGEONS_CLASSIC = 51,
 	DUNGEONS_FOREVER = 52,
 	RAIDS = 53,
+	WORLD_EVENTS = 9,
+	WINTER_VEIL = 91,
 }
 ns.Data.CAT = CAT
 
@@ -52,4 +54,6 @@ ns.Data.categories = {
 	{ id = CAT.DUNGEONS_CLASSIC, parent = CAT.DUNGEONS },
 	{ id = CAT.DUNGEONS_FOREVER, parent = CAT.DUNGEONS },
 	{ id = CAT.RAIDS, parent = CAT.DUNGEONS },
+	{ id = CAT.WORLD_EVENTS },
+	{ id = CAT.WINTER_VEIL, parent = CAT.WORLD_EVENTS },
 }

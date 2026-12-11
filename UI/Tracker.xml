@@ -1,6 +1,24 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/ ..\..\FrameXML\UI.xsd">
-	<!-- Module du suivi des objectifs (UI/Tracker.lua), sur le modèle de
-	     AchievementObjectiveTracker de Blizzard. Nom global : le gestionnaire
-	     du suivi le manipule comme ses propres modules. -->
-	<Frame name="HFFAchievementTracker" mixin="HFFAchievementTrackerMixin" inherits="ObjectiveTrackerModuleTemplate"/>
+	<!-- Suivi des hauts faits (UI/Tracker.lua) : notre propre conteneur, placé
+	     sous le suivi des objectifs de Blizzard, et le module, sur le modèle de
+	     AchievementObjectiveTracker de Blizzard. Le module n'est pas inscrit
+	     dans le suivi de Blizzard (voir Tracker.lua). -->
+	<Frame name="HFFTrackerContainer" mixin="HFFTrackerContainerMixin" parent="UIParent" frameStrata="LOW" hidden="true">
+		<Size x="260" y="10"/>
+		<Frames>
+			<!-- Fond comme celui du suivi de Blizzard, avec la même opacité
+			     (transparent par défaut). -->
+			<Frame parentKey="NineSlice" useParentLevel="true" alpha="0" inherits="NineSlicePanelTemplate">
+				<KeyValues>
+					<KeyValue key="layoutType" value="UniqueCornersLayout" type="string"/>
+					<KeyValue key="layoutTextureKit" value="common-opacity-background" type="string"/>
+				</KeyValues>
+				<Anchors>
+					<Anchor point="TOPLEFT" x="-30"/>
+					<Anchor point="BOTTOMRIGHT" x="5"/>
+				</Anchors>
+			</Frame>
+		</Frames>
+	</Frame>
+	<Frame name="HFFAchievementTracker" mixin="HFFAchievementTrackerMixin" inherits="ObjectiveTrackerModuleTemplate" parent="HFFTrackerContainer"/>
 </Ui>

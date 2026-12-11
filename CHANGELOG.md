@@ -1,5 +1,30 @@
 # HF Forever changelog
 
+## 1.4.0
+
+### Fixes
+
+- **Lord Valthalak Laid to Rest** now counts for every class (before: Alliance druids only).
+- **Exploration**: places with no piece of map (5 on Zephras Isle, 1 in Mulgore and in Riverglades) no longer unlock exploration achievements before the whole map is revealed.
+- **Tracking**: no more error about secret auras (for example when changing specialization). HF Forever's tracked achievements now show below the game's objective tracker instead of inside it.
+
+### New achievements (23)
+
+- **Feast of Winter Veil** (new **World Events** category): 10 achievements per faction, from the feast's quests to snowballs, mistletoe and cooking, and **Merrymaker** for all of them. Snowballs, mistletoe, the fruitcake and cooking only count during the feast, with HF Forever installed.
+- **Going Down?**: fall 65 yards without dying. Slowed falls and landings in water do not count.
+- **Darwin Award**: die from drowning, fatigue, falling, and fire or lava.
+- **Dual Talent Specialization** and **Happy Camper** (set up camp 50 times).
+- **WoW: Forever reputations**: exalted with each of the 7 factions open to both sides, plus **Hero of Forever** for all of them.
+- **Attunement: Onyxia's Lair**: obtain the Drakefire Amulet.
+
+### New features
+
+- **Announcement**: when you earn an achievement, your character says it to their group (and in /say in instances), then cheers. Can be turned off in the options.
+- **Movable toasts**: right-click the minimap button, then **Move the toasts**.
+- **Achievement links**: Shift-click an achievement to write it in the chat. Players with HF Forever can hover it and click it; the others see its name.
+- **Statistics** tab: HF Forever's own counters (rares killed, highest fall, tabards...) and the game's statistics.
+- **Creature tooltips**: hovering a rare shows the achievement that asks for it, and whether you already killed it.
+
 ## 1.3.1
 
 ### Fixes

@@ -613,10 +613,11 @@
 				</Layers>
 				<Frames>
 					<Frame setAllPoints="true" inherits="HFFGoldBorderBackdropTemplate"/>
-					<!-- Derniers hauts faits obtenus. Hauteur prévue pour 4 lignes
-					     (Blizzard Mainline : 210 pour 3). -->
+					<!-- Derniers hauts faits obtenus. Hauteur prévue pour 3 lignes
+					     (MAX_ACHIEVEMENTS de UI/Summary.lua) : en-tête 20, puis
+					     45 par ligne (48, chevauchement de 3). -->
 					<Frame parentKey="Achievements">
-						<Size x="0" y="205"/>
+						<Size x="0" y="160"/>
 						<Anchors>
 							<Anchor point="TOPLEFT" x="5" y="-10"/>
 							<Anchor point="TOPRIGHT" x="-5" y="-10"/>
@@ -657,9 +658,10 @@
 							</Frame>
 						</Frames>
 					</Frame>
-					<!-- Progression : total, puis une barre par catégorie. -->
+					<!-- Progression : total, puis une barre par catégorie (5
+					     rangées de 2, 31 chacune). -->
 					<Frame parentKey="Categories">
-						<Size x="0" y="190"/>
+						<Size x="0" y="221"/>
 						<Anchors>
 							<Anchor point="TOPLEFT" relativeKey="$parent.Achievements" relativePoint="BOTTOMLEFT" x="0" y="0"/>
 							<Anchor point="TOPRIGHT" relativeKey="$parent.Achievements" relativePoint="BOTTOMRIGHT" x="0" y="0"/>
@@ -948,16 +950,98 @@
 				</Frames>
 			</Frame>
 
-			<!-- Onglets du bas : « Hauts faits » et « Notes de version ».
-			     Textes, clics et pastille réglés dans UI/MainWindow.lua. -->
+			<!-- Onglet « Statistiques » : colonne des catégories et panneau des
+			     valeurs, mêmes cadres que les notes de version. Remplis par
+			     UI/Statistics.lua. -->
+			<Frame parentKey="StatisticsCategories" inherits="HFFGoldBorderBackdropTemplate" hidden="true">
+				<Size x="175" y="0"/>
+				<Anchors>
+					<Anchor point="TOPLEFT" x="21" y="-19"/>
+					<Anchor point="BOTTOMLEFT" x="21" y="20"/>
+				</Anchors>
+				<Frames>
+					<Frame parentKey="ScrollBox" inherits="WowScrollBoxList" frameStrata="HIGH">
+						<Anchors>
+							<Anchor point="TOPLEFT" x="0" y="-5"/>
+							<Anchor point="BOTTOMRIGHT" x="0" y="5"/>
+						</Anchors>
+					</Frame>
+					<EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar" frameStrata="HIGH">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativePoint="TOPRIGHT" x="6" y="-8"/>
+							<Anchor point="BOTTOMLEFT" relativePoint="BOTTOMRIGHT" x="6" y="6"/>
+						</Anchors>
+					</EventFrame>
+				</Frames>
+			</Frame>
+			<Frame parentKey="Statistics" hidden="true">
+				<Size x="504" y="440"/>
+				<Anchors>
+					<Anchor point="TOPLEFT" relativeKey="$parent.StatisticsCategories" relativePoint="TOPRIGHT" x="22" y="-36"/>
+					<Anchor point="BOTTOM" relativeKey="$parent.StatisticsCategories" relativePoint="BOTTOM"/>
+				</Anchors>
+				<Layers>
+					<Layer level="BACKGROUND">
+						<Texture parentKey="Background" file="Interface\AchievementFrame\UI-Achievement-AchievementBackground">
+							<Anchors>
+								<Anchor point="TOPLEFT" x="3" y="-3"/>
+								<Anchor point="BOTTOMRIGHT" x="-3" y="3"/>
+							</Anchors>
+							<TexCoords left="0" right="1" top="0" bottom="0.5"/>
+						</Texture>
+					</Layer>
+					<Layer level="ARTWORK">
+						<Texture>
+							<Anchors>
+								<Anchor point="TOPLEFT" relativeKey="$parent.Background" x="0" y="0"/>
+								<Anchor point="BOTTOMRIGHT" x="0" y="0"/>
+							</Anchors>
+							<Color r="0" g="0" b="0" a="0.75"/>
+						</Texture>
+					</Layer>
+				</Layers>
+				<Frames>
+					<ScrollFrame parentKey="Scroll">
+						<Anchors>
+							<Anchor point="TOPLEFT" x="12" y="-10"/>
+							<Anchor point="BOTTOMRIGHT" x="-8" y="10"/>
+						</Anchors>
+						<ScrollChild>
+							<Frame parentKey="Content">
+								<Size x="480" y="1"/>
+							</Frame>
+						</ScrollChild>
+					</ScrollFrame>
+					<EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar" frameStrata="HIGH">
+						<Anchors>
+							<Anchor point="TOPLEFT" relativePoint="TOPRIGHT" x="6" y="-8"/>
+							<Anchor point="BOTTOMLEFT" relativePoint="BOTTOMRIGHT" x="6" y="6"/>
+						</Anchors>
+					</EventFrame>
+					<Frame setAllPoints="true" inherits="HFFGoldBorderBackdropTemplate"/>
+				</Frames>
+			</Frame>
+
+			<!-- Onglets du bas : « Hauts faits », « Notes de version » et
+			     « Statistiques ». Textes, clics et pastille réglés dans
+			     UI/MainWindow.lua. -->
 			<Button parentKey="Tab1" inherits="HFFTabButtonTemplate" id="1">
 				<Anchors>
 					<Anchor point="TOPLEFT" relativePoint="BOTTOMLEFT" x="17" y="3"/>
 				</Anchors>
 			</Button>
+			<!-- Tab2 « Statistiques », Tab3 « Notes de version ». Chaque onglet
+			     s'ancre sur le précédent, dans l'ordre des numéros :
+			     PanelTemplates_SetNumTabs les ré-ancre ainsi, un autre ordre
+			     ferait une boucle d'ancrage. -->
 			<Button parentKey="Tab2" inherits="HFFTabButtonTemplate" id="2">
 				<Anchors>
 					<Anchor point="LEFT" relativeKey="$parent.Tab1" relativePoint="RIGHT" x="-5" y="0"/>
+				</Anchors>
+			</Button>
+			<Button parentKey="Tab3" inherits="HFFTabButtonTemplate" id="3">
+				<Anchors>
+					<Anchor point="LEFT" relativeKey="$parent.Tab2" relativePoint="RIGHT" x="-5" y="0"/>
 				</Anchors>
 				<Layers>
 					<Layer level="OVERLAY">

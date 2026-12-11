@@ -1,6 +1,7 @@
 -- Nombre total de morceaux de carte à découvrir, par art de carte (UiMapArtID).
--- Une zone est entièrement explorée quand le nombre de morceaux renvoyés par
--- C_MapExplorationInfo.GetExploredMapTextures(uiMapID) atteint ce total.
+-- Une zone est entièrement explorée quand le nombre de morceaux avec image
+-- renvoyés par C_MapExplorationInfo.GetExploredMapTextures(uiMapID) atteint
+-- ce total. Les morceaux sans image (taille 0) ne comptent pas.
 -- L'art d'une zone se retrouve en jeu avec C_Map.GetMapArtID(uiMapID).
 --
 -- Source : tables du jeu (build 1.60.1) extraites par l'addon OpenMap

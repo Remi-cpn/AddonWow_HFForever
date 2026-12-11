@@ -32,6 +32,10 @@ L.CMD_HELP_DEV_HEADER = "Development commands (not in the released version):"
 L.CMD_HELP_DEBUG = "/hff debug: turns debug mode on or off"
 L.CMD_HELP_TEST = "/hff test [category]: data summary, or details of one category (e.g. /hff test 51)"
 L.CMD_HELP_TOAST = "/hff toast [count|summary]: shows test toasts"
+L.CMD_HELP_ANNOUNCE = "/hff announce [id]: test announcement in group (and /say in instances), 3 seconds later (touch nothing)"
+L.ANNOUNCE_TEST = "test announcement in %d seconds: do not touch the keyboard or the mouse."
+L.ANNOUNCE_ONE = "I have earned the achievement %s! (HF Forever)"
+L.ANNOUNCE_MANY = "I have earned the achievements %s! (HF Forever)"
 L.CMD_HELP_RESET = "/hff reset confirm: erases earned achievements and runs detection again"
 L.CMD_UNKNOWN = "unknown command: \"%s\". Type /hff help."
 L.SOUND_ON = "toast sound on."
@@ -98,6 +102,21 @@ L.TAB_ACHIEVEMENTS = ACHIEVEMENTS or "Achievements"
 L.CATEGORY_SUMMARY = ACHIEVEMENT_SUMMARY_CATEGORY or "Summary"
 -- Onglet des notes de version (UI/Changelog.lua)
 L.TAB_CHANGELOG = "Patch Notes"
+L.TAB_STATISTICS = "Statistics"
+L.STAT_CATEGORY_HFF = "HF Forever"
+L.STAT_ACHIEVEMENTS = "Achievements earned"
+L.STAT_POINTS = "Achievement points"
+L.STAT_RARES = "Rares killed"
+L.STAT_BOSSES = "Bosses seen defeated"
+L.STAT_FALL = "Highest fall survived"
+L.STAT_FALL_VALUE = "%d yd"
+L.STAT_TABARDS = "Unique tabards worn"
+L.STAT_ROLL_NEED = "Need roll of 100"
+L.STAT_ROLL_GREED = "Greed roll of 100"
+L.STAT_TRACKED = "Tracked achievements (this character)"
+L.STAT_YES = "Yes"
+L.STAT_NO = "No"
+L.STAT_EMPTY = "No statistics in this category."
 L.CHANGELOG_LATEST = "Latest version"
 L.CHANGELOG_VERSION = "Version %s"
 L.BACK = BACK or "Back"
@@ -130,6 +149,8 @@ L.OPTION_TOASTS = "Show toasts"
 L.OPTION_TOASTS_TOOLTIP = "Shows an on-screen alert when an achievement is earned. The chat message is always shown."
 L.OPTION_SOUND = "Toast sound"
 L.OPTION_SOUND_TOOLTIP = "Plays the achievement sound with each toast."
+L.OPTION_ANNOUNCE = "Announce my achievements"
+L.OPTION_ANNOUNCE_TOOLTIP = "For each achievement you earn, your character says it to their group (and in /say in instances), then cheers."
 L.OPTIONS_IN_COMBAT = "options cannot be opened in combat."
 
 -- Bouton de minimap (UI/MinimapButton.lua)
@@ -137,6 +158,20 @@ L.MINIMAP_TOOLTIP_CLICK = "Left-click: open achievements"
 L.MINIMAP_TOOLTIP_RIGHTCLICK = "Right-click: menu"
 L.MENU_OPEN = "Open achievements"
 L.MENU_OPTIONS = "Options"
+L.CREATURE_DONE = "Killed"
+L.CREATURE_TODO = "To kill"
+L.CREATURE_DONE_GENERIC = "Done"
+L.CREATURE_TODO_GENERIC = "To do"
+L.LINK_POINTS = "%d points"
+L.LINK_EARNED = "Earned on %s"
+L.LINK_NOT_EARNED = "Not earned yet"
+L.LINK_CLICK_HINT = "Click: open the achievement"
+L.MENU_MOVE_TOASTS = "Move the toasts"
+L.MENU_RESET_TOASTS = "Put the toasts back in place"
+L.TOASTS_MOVE_HINT = "HF Forever toasts\nDrag to move\nRight-click to finish"
+L.TOASTS_MOVE_ON = "drag the green frame, then right-click it to finish."
+L.TOASTS_MOVE_OFF = "toast position saved."
+L.TOASTS_POSITION_RESET = "toasts put back in their original place."
 
 -- Critères (Core/CriteriaTypes.lua)
 L.CRITERIA_LEVEL = "Reach level %d"
@@ -147,10 +182,19 @@ L.CRITERIA_QUEST = "Quest %d"
 L.CRITERIA_WEAPON_SKILLS = "Weapon skills at %d"
 L.CRITERIA_TABARD = "Tabard equipped"
 L.CRITERIA_TABARDS = "Unique tabards equipped"
+L.CRITERIA_FALL = "Highest fall survived (yards)"
+L.CRITERIA_DUAL_SPEC = "Dual Talent Specialization"
 L.CRITERIA_BANK_SLOTS = "Bank slots purchased"
 L.CRITERIA_HAIRCUT = "New haircut at a Barber Shop"
 L.CRITERIA_QUEST_LISTS = {
 	libraryBooks = "Library books turned in",
+	valthalakBest = "Saving the Best for Last",
+	onyxiaAttunement = "Drakefire Amulet",
+	winterVeilMetzen = "Metzen the Reindeer rescued",
+	winterVeilGreench = "Smokywood Pastures' stolen treats",
+	winterVeilTreats = "Treats for Greatfather Winter",
+	winterVeilHero = "The Hero of the Day",
+	winterVeilPresents = "A Winter Veil present opened",
 }
 L.CRITERIA_PERFECT_ROLL = {
 	greed = "Roll 100 on a greed roll",
@@ -210,6 +254,9 @@ L.DATA_ERR_PERFECT_ROLL = "unknown roll \"%s\" (need or greed)"
 L.DATA_ERR_QUEST_LIST = "unknown quest list \"%s\", see Data/Books.lua"
 L.DATA_ERR_MAP = "map %s not found in the game"
 L.DATA_ERR_EXPLORE_TOTAL = "no exploration total for map %s (art %s), see Data/ExplorationTotals.lua"
+L.DATA_ERR_CAST = "cast needs key (text), spells (list of spell IDs) and, optionally, npc (creature ID)"
+L.DATA_ERR_EQUIPPED = "equipped must be a list of item ID lists"
+L.DATA_ERR_HOLIDAY = "unknown holiday \"%s\", see Core/Casts.lua"
 
 -------------------------------------------------------------------------------
 -- Catégories et hauts faits, rangés par id (Data/Categories.lua et
@@ -241,6 +288,8 @@ L.CATEGORY_NAMES = {
 	[51] = "Classic",
 	[52] = "Forever",
 	[53] = "Raids",
+	[9] = "World Events",
+	[91] = "Winter Veil",
 }
 
 -- [id de haut fait] = nom
@@ -563,6 +612,36 @@ L.ACHIEVEMENT_NAMES = {
 	[293] = "Dungeon Headhunter",
 	-- Quêtes : suite de Valthalak
 	[294] = "Lord Valthalak Laid to Rest",
+	-- Général : chute
+	[295] = "Going Down?",
+	[296] = "Darwin Award",
+	[306] = "Dual Talent Specialization",
+	[307] = "Happy Camper",
+	-- Réputations de Forever
+	[297] = "Emerald Wardens",
+	[298] = "Cenarion Scouts",
+	[299] = "Barkskin Burrow",
+	[300] = "Nightclaw Druids",
+	[301] = "Guardians of Hyjal",
+	[302] = "The Watchers",
+	[303] = "Powderfuse",
+	[304] = "Hero of Forever",
+	-- Raids
+	[305] = "Attunement: Onyxia's Lair",
+	-- Événements mondiaux : Voile d'hiver
+	[308] = "On Metzen!",
+	[309] = "Simply Abominable",
+	[310] = "Treats for Greatfather Winter",
+	[311] = "The Hero of the Day",
+	[312] = "He Knows If You've Been Naughty",
+	[313] = "Scrooge",
+	[314] = "Scrooge",
+	[315] = "'Tis the Season",
+	[316] = "The Winter Veil Gourmet",
+	[317] = "Holiday Bromance",
+	[318] = "Holiday Bromance",
+	[319] = "Merrymaker",
+	[320] = "Merrymaker",
 }
 
 -- [id de haut fait] = description
@@ -872,6 +951,32 @@ L.ACHIEVEMENT_DESCRIPTIONS = {
 	[292] = "Summon and kill Lyn the Ignored in the City of Dalaran.",
 	[293] = "Complete the dungeon headhunter achievements.",
 	[294] = "Complete the questline beginning with An Earnest Proposition, and ending with Saving the Best for Last.",
+	[295] = "Fall 65 yards without dying.",
+	[296] = "Die from drowning, fatigue, falling, and fire or lava.",
+	[306] = "Learn Dual Talent Specialization.",
+	[307] = "Set up camp 50 times.",
+	[297] = "Earn exalted status with the Emerald Wardens.",
+	[298] = "Earn exalted status with the Cenarion Scouts.",
+	[299] = "Earn exalted status with the Barkskin Burrow.",
+	[300] = "Earn exalted status with the Nightclaw Druids.",
+	[301] = "Earn exalted status with the Guardians of Hyjal.",
+	[302] = "Earn exalted status with The Watchers.",
+	[303] = "Earn exalted status with Powderfuse.",
+	[304] = "Earn exalted status with the 7 WoW: Forever factions open to both sides.",
+	[305] = "Obtain the Drakefire Amulet, which opens Onyxia's Lair.",
+	[308] = "Save Metzen the Reindeer.",
+	[309] = "Complete the quest to retrieve Smokywood Pastures' stolen treats and receive a Smokywood Pastures' Thank You.",
+	[310] = "Complete the quest Treats for Greatfather Winter.",
+	[311] = "Complete the quest The Hero of the Day.",
+	[312] = "Open one of the presents underneath the Winter Veil tree once they are available.",
+	[313] = "Throw a snowball at Cairne Bloodhoof during the Feast of Winter Veil.",
+	[314] = "Throw a snowball at King Magni Bronzebeard during the Feast of Winter Veil.",
+	[315] = "During the Feast of Winter Veil, wear winter clothes and winter boots and eat Graccu's Mince Meat Fruitcake.",
+	[316] = "During the Feast of Winter Veil, use your culinary expertise to produce a Gingerbread Cookie and Egg Nog.",
+	[317] = "Use Mistletoe on the Alliance \"Brothers\" during the Feast of Winter Veil.",
+	[318] = "Use Mistletoe on Brother Malach during the Feast of Winter Veil.",
+	[319] = "Complete the Winter Veil achievements listed below.",
+	[320] = "Complete the Winter Veil achievements listed below.",
 }
 
 -- [id de haut fait] = texte de récompense, purement décoratif (titre, objet...).
@@ -930,6 +1035,21 @@ L.CRITERIA_TEXTS = {
 	[203] = { "Immol'thar" },
 	[205] = { "Balnazzar" },
 	[207] = { "Ragefire Chasm or Hall of Thanes" },
+	-- Voile d'hiver : créature visée
+	[313] = { "Cairne Bloodhoof" },
+	[314] = { "King Magni Bronzebeard" },
+	[317] = {
+		"Brother Joshua in Stormwind",
+		"Brother Nimetz in Stranglethorn Vale",
+		"Brother Anton in Nijel's Point",
+		"Brother Crowley in Stormwind",
+		"Brother Kristoff in Stormwind",
+		"Brother Karman in Theramore",
+		"Brother Cassius in Stormwind",
+		"Brother Wilhelm in Goldshire",
+		"Brother Benjamin in Stormwind",
+	},
+	[318] = { "Brother Malach in the Undercity" },
 }
 
 -- Noms des rares (critère « rare »), rangés par numéro de créature et par

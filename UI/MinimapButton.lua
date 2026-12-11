@@ -29,6 +29,13 @@ local function ShowContextMenu()
 		rootDescription:CreateButton(L.MENU_OPTIONS, function()
 			ns.Options:Open()
 		end)
+		rootDescription:CreateDivider()
+		rootDescription:CreateButton(L.MENU_MOVE_TOASTS, function()
+			ns.Toasts:ToggleMoving()
+		end)
+		rootDescription:CreateButton(L.MENU_RESET_TOASTS, function()
+			ns.Toasts:ResetPosition()
+		end)
 	end)
 end
 

@@ -316,6 +316,11 @@ local function GetNpcID(guid)
 	return nil
 end
 
+-- Pour Core/Casts.lua (créature en cible).
+function Engine:GetNpcID(guid)
+	return GetNpcID(guid)
+end
+
 local function CountRare(guid)
 	local npcID = GetNpcID(guid)
 	if not npcID or not rareNpcs[npcID] or countedRares[guid] then

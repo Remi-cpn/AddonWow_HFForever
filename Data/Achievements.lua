@@ -3,7 +3,7 @@
 -- La liste validée est décrite dans docs/ProposedAchievements.md.
 --
 --   id          : numéro unique et DÉFINITIF, la sauvegarde s'en sert. Un
---                 nouveau haut fait prend le numéro libre suivant (295), quel
+--                 nouveau haut fait prend le numéro libre suivant (321), quel
 --                 que soit l'endroit où il est rangé. Ne jamais changer ni
 --                 réutiliser un numéro. Numéros retirés, à ne jamais
 --                 réutiliser : 76, 80, 176, 177.
@@ -227,6 +227,40 @@ ns.Data.achievements = {
 		criteria = { { type = "haircut", id = 1147 } },
 	},
 	{
+		-- Survivre à une chute de 65 mètres (Core/Falls.lua : hauteur déduite
+		-- de la durée de la chute, le jeu ne donnant pas l'altitude).
+		id = 295, category = CAT.GENERAL, points = 10,
+		icon = ICONS .. "Spell_Shadow_TwistedFaith",
+		criteria = { { type = "fall", value = 65 } },
+	},
+	{
+		-- Morts stupides : une fois de chaque. Statistiques 112 noyade, 113
+		-- épuisement, 114 chute, 115 feu ou lave (« -- » tant que jamais
+		-- arrivé ; 114 vérifiée en jeu le 2026-11-28).
+		id = 296, category = CAT.GENERAL, points = 10,
+		icon = ICONS .. "Spell_Shadow_DeathScream",
+		criteria = {
+			{ type = "statistic", id = 112, value = 1, combine = "sum" },
+			{ type = "statistic", id = 113, value = 1, combine = "sum" },
+			{ type = "statistic", id = 114, value = 1, combine = "sum" },
+			{ type = "statistic", id = 115, value = 1, combine = "sum" },
+		},
+	},
+	{
+		-- Double spécialisation débloquée (GetNumSpecGroups, comme le cadre des
+		-- talents de Forever). Nom et icône du haut fait d'origine.
+		id = 306, category = CAT.GENERAL, points = 10,
+		icon = ICONS .. "Achievement_General",
+		criteria = { { type = "dualSpec" } },
+	},
+	{
+		-- Statistique 64222 « Nombre de campements », propre à Forever
+		-- (vérifiée en jeu le 2026-11-28 : 34), additionnée sur le compte.
+		id = 307, category = CAT.GENERAL, points = 10,
+		icon = ICONS .. "Spell_Fire_Fire",
+		criteria = { { type = "statistic", id = 64222, value = 50, combine = "sum" } },
+	},
+	{
 		-- Jets de 100 sur un objet supérieur ou mieux (critère perfectRoll).
 		id = 222, category = CAT.GENERAL, points = 10,
 		icon = ICONS .. "INV_Misc_Coin_04",
@@ -311,12 +345,14 @@ ns.Data.achievements = {
 		},
 	},
 	{
-		-- Quête 84195 « Garder le meilleur pour la fin », dernière de la suite
-		-- de Valthalak (amélioration de donjon de Forever). Même critère que
-		-- les hauts faits natifs 62054 et 64014, dont l'icône est reprise.
+		-- « Garder le meilleur pour la fin », dernière quête de la suite de
+		-- Valthalak (amélioration de donjon de Forever) : une par classe et
+		-- par camp, une seule suffit (liste valthalakBest, Data/Books.lua).
+		-- Mêmes quêtes que les hauts faits natifs 62054 et 64014, dont l'icône
+		-- est reprise.
 		id = 294, category = CAT.QUESTS, points = 10,
 		icon = ICONS .. "Achievement_Dungeon_UpperBlackrockSpire",
-		criteria = { { type = "quest", id = 84195 } },
+		criteria = { { type = "questCount", what = "valthalakBest", value = 1 } },
 	},
 
 	---------------------------------------------------------------------------
@@ -2128,6 +2164,55 @@ ns.Data.achievements = {
 		icon = ICONS .. "INV_Misc_Head_Dragon_Bronze",
 		criteria = { { type = "reputation", factionID = 910 } }, -- Progéniture de Nozdormu
 	},
+	-- Réputations propres à Forever, ouvertes aux deux camps (table Faction :
+	-- masques de race sans camp « haï »). Les factions réservées à un camp
+	-- sont écartées, comme le Cercle terrestre (plafonné à honoré).
+	{
+		id = 297, category = CAT.REPUTATION, points = 10,
+		icon = ICONS .. "INV_Misc_Head_Dragon_Green",
+		criteria = { { type = "reputation", factionID = 2641 } }, -- Gardiens d'émeraude
+	},
+	{
+		id = 298, category = CAT.REPUTATION, points = 10,
+		icon = ICONS .. "INV_Misc_Spyglass_02",
+		criteria = { { type = "reputation", factionID = 2719 } }, -- Éclaireurs du Cercle cénarien
+	},
+	{
+		id = 299, category = CAT.REPUTATION, points = 10,
+		icon = ICONS .. "Achievement_Reputation_timbermaw",
+		criteria = { { type = "reputation", factionID = 2747 } }, -- Terrier des Peau-d'écorce
+	},
+	{
+		id = 300, category = CAT.REPUTATION, points = 10,
+		icon = ICONS .. "Ability_Druid_Cower",
+		criteria = { { type = "reputation", factionID = 2758 } }, -- Druides de la Noctegriffe
+	},
+	{
+		id = 301, category = CAT.REPUTATION, points = 10,
+		icon = ICONS .. "Achievement_Reputation_GuardiansofCenarius",
+		criteria = { { type = "reputation", factionID = 2765 } }, -- Gardiens d'Hyjal
+	},
+	{
+		id = 302, category = CAT.REPUTATION, points = 10,
+		icon = ICONS .. "Ability_Ambush",
+		criteria = { { type = "reputation", factionID = 2819 } }, -- Les Guetteurs
+	},
+	{
+		id = 303, category = CAT.REPUTATION, points = 10,
+		icon = ICONS .. "INV_Misc_Coin_17",
+		criteria = { { type = "reputation", factionID = 2827 } }, -- Poudremèche
+	},
+	{
+		-- Méta : les 7 réputations de Forever ouvertes à tous.
+		id = 304, category = CAT.REPUTATION, points = 25,
+		icon = ICONS .. "Achievement_Reputation_08",
+		criteria = {
+			{ type = "achievement", id = 297 }, { type = "achievement", id = 298 },
+			{ type = "achievement", id = 299 }, { type = "achievement", id = 300 },
+			{ type = "achievement", id = 301 }, { type = "achievement", id = 302 },
+			{ type = "achievement", id = 303 },
+		},
+	},
 	{
 		id = 153, category = CAT.REPUTATION, points = 10,
 		icon = ICONS .. "INV_Bijou_Green",
@@ -2422,6 +2507,16 @@ ns.Data.achievements = {
 	-- n'ont pas de rencontre dans les données de Forever : statistique seule.
 	---------------------------------------------------------------------------
 	{
+		-- Harmonisation du repaire d'Onyxia : la dernière quête de la suite de
+		-- son camp, qui donne l'amulette drakefeu (Alliance 6502 « Amulette
+		-- drakefeu », Horde 6602 « Le sang du champion des dragons noirs »,
+		-- liste onyxiaAttunement de Data/Books.lua). Seul raid de Forever avec
+		-- une harmonisation (annonce de Blizzard des raids de Forever).
+		id = 305, category = CAT.RAIDS, points = 10,
+		icon = ICONS .. "INV_Misc_Head_Dragon_Black",
+		criteria = { { type = "questCount", what = "onyxiaAttunement", value = 1 } },
+	},
+	{
 		id = 173, category = CAT.RAIDS, points = 10,
 		icon = ICONS .. "Achievement_Boss_Onyxia",
 		criteria = { { type = "boss", encounters = { 1084 }, statistic = 1098 } }, -- Repaire d'Onyxia
@@ -2435,5 +2530,114 @@ ns.Data.achievements = {
 		id = 175, category = CAT.RAIDS, points = 10,
 		icon = ICONS .. "Spell_Shadow_Twilight",
 		criteria = { { type = "statistic", id = 63581, value = 1 } }, -- Profondeurs des Saisons
+	},
+
+	---------------------------------------------------------------------------
+	-- Événements mondiaux : fête du Voile d'hiver. Quêtes (listes de
+	-- Data/Books.lua, rétroactives) et sorts lancés pendant la fête (critère
+	-- « cast », vus en direct). Un méta par camp.
+	---------------------------------------------------------------------------
+	{
+		id = 308, category = CAT.WINTER_VEIL, points = 10,
+		icon = ICONS .. "Achievement_WorldEvent_Reindeer",
+		criteria = { { type = "questCount", what = "winterVeilMetzen", value = 1 } },
+	},
+	{
+		id = 309, category = CAT.WINTER_VEIL, points = 10,
+		icon = ICONS .. "INV_Helmet_68",
+		criteria = { { type = "questCount", what = "winterVeilGreench", value = 1 } },
+	},
+	{
+		id = 310, category = CAT.WINTER_VEIL, points = 10,
+		icon = ICONS .. "INV_Drink_Milk_01",
+		criteria = { { type = "questCount", what = "winterVeilTreats", value = 1 } },
+	},
+	{
+		id = 311, category = CAT.WINTER_VEIL, points = 10,
+		icon = ICONS .. "INV_Misc_Branch_01",
+		criteria = { { type = "questCount", what = "winterVeilHero", value = 1 } },
+	},
+	{
+		id = 312, category = CAT.WINTER_VEIL, points = 10,
+		icon = ICONS .. "INV_Holiday_Christmas_Present_01",
+		criteria = { { type = "questCount", what = "winterVeilPresents", value = 1 } },
+	},
+	{
+		-- Boule de neige (objet 17202 : sort 21343 ; 25677, l'autre sort du
+		-- même nom) sur le chef de son propre camp.
+		id = 313, category = CAT.WINTER_VEIL, points = 10, faction = "Horde",
+		icon = ICONS .. "INV_Ammo_Snowball",
+		criteria = { { type = "cast", key = "snowballCairne", spells = { 21343, 25677 },
+			npc = 3057, holiday = "winterVeil" } }, -- Cairne Sabot-de-sang
+	},
+	{
+		id = 314, category = CAT.WINTER_VEIL, points = 10, faction = "Alliance",
+		icon = ICONS .. "INV_Ammo_Snowball",
+		criteria = { { type = "cast", key = "snowballMagni", spells = { 21343, 25677 },
+			npc = 2784, holiday = "winterVeil" } }, -- Roi Magni Barbe-de-bronze
+	},
+	{
+		-- Gâteau aux fruits secs de Graccu (objet 21215, sort 25990) mangé en
+		-- vêtements d'hiver (rouges 34085 ou verts 34087) et bottes d'hiver
+		-- (34086). Les bonnets d'hiver n'existent pas sur Forever.
+		id = 315, category = CAT.WINTER_VEIL, points = 10,
+		icon = ICONS .. "INV_Food_ChristmasFruitCake_01",
+		criteria = { { type = "cast", key = "fruitcake", spells = { 25990 },
+			equipped = { { 34085, 34087 }, { 34086 } }, holiday = "winterVeil" } },
+	},
+	{
+		-- Recettes de cuisine : biscuit au pain d'épices (21143), lait de
+		-- poule (21144). Pas de cidre chaud sur Forever.
+		id = 316, category = CAT.WINTER_VEIL, points = 10,
+		icon = ICONS .. "INV_Misc_Food_62",
+		criteria = {
+			{ type = "cast", key = "gingerbreadCookie", spells = { 21143 }, holiday = "winterVeil" },
+			{ type = "cast", key = "eggNog", spells = { 21144 }, holiday = "winterVeil" },
+		},
+	},
+	{
+		-- Gui (objet 21519, sort 26004) sur chaque « frère » de son camp.
+		id = 317, category = CAT.WINTER_VEIL, points = 10, faction = "Alliance",
+		icon = ICONS .. "INV_Misc_Herb_09",
+		criteria = {
+			{ type = "cast", key = "mistletoe5489", spells = { 26004 }, npc = 5489, holiday = "winterVeil" }, -- Joshua
+			{ type = "cast", key = "mistletoe739", spells = { 26004 }, npc = 739, holiday = "winterVeil" }, -- Nimetz
+			{ type = "cast", key = "mistletoe1182", spells = { 26004 }, npc = 1182, holiday = "winterVeil" }, -- Anton
+			{ type = "cast", key = "mistletoe12336", spells = { 26004 }, npc = 12336, holiday = "winterVeil" }, -- Crowley
+			{ type = "cast", key = "mistletoe1444", spells = { 26004 }, npc = 1444, holiday = "winterVeil" }, -- Kristoff
+			{ type = "cast", key = "mistletoe8140", spells = { 26004 }, npc = 8140, holiday = "winterVeil" }, -- Karman
+			{ type = "cast", key = "mistletoe1351", spells = { 26004 }, npc = 1351, holiday = "winterVeil" }, -- Cassius
+			{ type = "cast", key = "mistletoe927", spells = { 26004 }, npc = 927, holiday = "winterVeil" }, -- Wilhelm
+			{ type = "cast", key = "mistletoe5484", spells = { 26004 }, npc = 5484, holiday = "winterVeil" }, -- Benjamin
+		},
+	},
+	{
+		id = 318, category = CAT.WINTER_VEIL, points = 10, faction = "Horde",
+		icon = ICONS .. "INV_Misc_Herb_09",
+		criteria = {
+			{ type = "cast", key = "mistletoe5661", spells = { 26004 }, npc = 5661, holiday = "winterVeil" }, -- Malach
+		},
+	},
+	{
+		id = 319, category = CAT.WINTER_VEIL, points = 10, faction = "Horde",
+		icon = ICONS .. "Achievement_WorldEvent_Merrymaker",
+		criteria = {
+			{ type = "achievement", id = 308 }, { type = "achievement", id = 309 },
+			{ type = "achievement", id = 310 }, { type = "achievement", id = 311 },
+			{ type = "achievement", id = 312 }, { type = "achievement", id = 313 },
+			{ type = "achievement", id = 315 }, { type = "achievement", id = 316 },
+			{ type = "achievement", id = 318 },
+		},
+	},
+	{
+		id = 320, category = CAT.WINTER_VEIL, points = 10, faction = "Alliance",
+		icon = ICONS .. "Achievement_WorldEvent_Merrymaker",
+		criteria = {
+			{ type = "achievement", id = 308 }, { type = "achievement", id = 309 },
+			{ type = "achievement", id = 310 }, { type = "achievement", id = 311 },
+			{ type = "achievement", id = 312 }, { type = "achievement", id = 314 },
+			{ type = "achievement", id = 315 }, { type = "achievement", id = 316 },
+			{ type = "achievement", id = 317 },
+		},
 	},
 }

@@ -47,6 +47,14 @@ function Options:Init()
 			ns.Database:SetToastSoundEnabled(value)
 		end)
 
+	AddCheckbox("HFForever_Announce", L.OPTION_ANNOUNCE, L.OPTION_ANNOUNCE_TOOLTIP,
+		function()
+			return ns.Database:IsAnnounceEnabled()
+		end,
+		function(value)
+			ns.Database:SetAnnounceEnabled(value)
+		end)
+
 	Settings.RegisterAddOnCategory(category)
 	Log.Debug("Options: panneau enregistré")
 end

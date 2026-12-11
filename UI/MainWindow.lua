@@ -12,7 +12,9 @@ ns.MainWindow = MainWindow
 
 local TAB_PADDING = 30 -- marge du texte d'un onglet, valeur de Blizzard
 local TAB_ACHIEVEMENTS = 1
-local TAB_CHANGELOG = 2
+-- Numéro = place à l'écran (PanelTemplates ancre les onglets dans cet ordre).
+local TAB_STATISTICS = 2
+local TAB_CHANGELOG = 3
 -- Pastille de la fenêtre Communautés ; repli sur celle du micro-menu. Bleue
 -- sur Forever : passée en gris puis teintée en rouge.
 local NEW_DOT_COLOR = { 1, 0.1, 0.1 }
@@ -122,27 +124,35 @@ local function OnCategoryChanged(categoryID)
 end
 
 local function UpdateNewDot()
-	frame.Tab2.NewDot:SetShown(frame.Tab2.NewDot.hasAtlas and ns.Changelog:HasUnseen())
+	frame.Tab3.NewDot:SetShown(frame.Tab3.NewDot.hasAtlas and ns.Changelog:HasUnseen())
 end
 
 local function SelectTab(tab)
 	currentTab = tab
 	PanelTemplates_SetTab(frame, tab)
 	local isAchievements = tab == TAB_ACHIEVEMENTS
+	local isChangelog = tab == TAB_CHANGELOG
+	local isStatistics = tab == TAB_STATISTICS
 	frame.Categories:SetShown(isAchievements)
 	frame.HeaderDetails.SearchBox:SetShown(isAchievements)
-	frame.ChangelogCategories:SetShown(not isAchievements)
-	frame.Changelog:SetShown(not isAchievements)
+	frame.ChangelogCategories:SetShown(isChangelog)
+	frame.Changelog:SetShown(isChangelog)
+	frame.StatisticsCategories:SetShown(isStatistics)
+	frame.Statistics:SetShown(isStatistics)
 	if isAchievements then
 		if currentCategory then
 			OnCategoryChanged(currentCategory)
 		end
-	else
-		frame.Summary:Hide()
-		frame.Achievements:Hide()
-		frame.SearchResults:Hide()
+		return
+	end
+	frame.Summary:Hide()
+	frame.Achievements:Hide()
+	frame.SearchResults:Hide()
+	if isChangelog then
 		ns.Changelog:OnTabShown()
 		UpdateNewDot()
+	else
+		ns.Statistics:OnTabShown()
 	end
 end
 
@@ -151,7 +161,7 @@ local function SetupNewDot(dot)
 	-- ancrage ici plutôt que dans le XML. Une texture sans ancre dans le XML
 	-- couvre tout son parent : ClearAllPoints d'abord, sinon elle s'étire.
 	dot:ClearAllPoints()
-	dot:SetPoint("LEFT", frame.Tab2.Text, "RIGHT", 1, 0)
+	dot:SetPoint("LEFT", frame.Tab3.Text, "RIGHT", 1, 0)
 	dot:SetSize(12, 12)
 	for _, atlas in ipairs(NEW_DOT_ATLASES) do
 		if C_Texture.GetAtlasInfo(atlas) then
@@ -173,9 +183,10 @@ function MainWindow:Init()
 	frame.Header.Title:SetText(L.WINDOW_HEADER_TITLE)
 
 	-- Les fonctions PanelTemplates_* de Blizzard lisent frame.Tabs.
-	frame.Tabs = { frame.Tab1, frame.Tab2 }
+	frame.Tabs = { frame.Tab1, frame.Tab2, frame.Tab3 }
 	frame.Tab1:SetText(L.TAB_ACHIEVEMENTS)
-	frame.Tab2:SetText(L.TAB_CHANGELOG)
+	frame.Tab2:SetText(L.TAB_STATISTICS)
+	frame.Tab3:SetText(L.TAB_CHANGELOG)
 	for _, tab in ipairs(frame.Tabs) do
 		PanelTemplates_TabResize(tab, TAB_PADDING)
 		tab:SetScript("OnClick", function(self)
@@ -187,7 +198,7 @@ function MainWindow:Init()
 	end
 	PanelTemplates_SetNumTabs(frame, #frame.Tabs)
 	PanelTemplates_SetTab(frame, TAB_ACHIEVEMENTS)
-	SetupNewDot(frame.Tab2.NewDot)
+	SetupNewDot(frame.Tab3.NewDot)
 
 	-- Grisé : il n'y a pas encore d'historique de navigation.
 	frame.HeaderDetails.Back:SetText(L.BACK)
@@ -197,6 +208,7 @@ function MainWindow:Init()
 	ns.Summary:Init(frame.Summary)
 	ns.CategoryList:Init(frame.Categories, OnCategoryChanged)
 	ns.Changelog:Init(frame)
+	ns.Statistics:Init(frame)
 
 	frame.Header:RegisterForDrag("LeftButton")
 	frame.Header:SetScript("OnDragStart", function()
@@ -212,6 +224,8 @@ function MainWindow:Init()
 		-- Rouverte sur les notes de version : retour à « Dernière version ».
 		if currentTab == TAB_CHANGELOG then
 			ns.Changelog:OnTabShown()
+		elseif currentTab == TAB_STATISTICS then
+			ns.Statistics:OnTabShown()
 		end
 		UpdateNewDot()
 		PlayUISound(SOUNDKIT.ACHIEVEMENT_MENU_OPEN)

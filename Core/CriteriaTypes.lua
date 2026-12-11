@@ -385,10 +385,19 @@ CriteriaTypes.explore = {
 				tostring(C_Map.GetMapArtID(criterion.mapID)))
 		end
 	end,
-	-- Nombre de morceaux de carte déjà découverts dans la zone.
+	-- Nombre de morceaux de carte déjà découverts dans la zone. Seuls ceux qui
+	-- ont une image comptent, comme dans le total : le jeu renvoie aussi des
+	-- morceaux sans image (taille 0 ; 5 sur l'île de Zéphras), qui faisaient
+	-- atteindre le total avant la fin.
 	current = function(criterion)
+		local count = 0
 		local explored = C_MapExplorationInfo.GetExploredMapTextures(criterion.mapID)
-		return explored and #explored or 0
+		for _, texture in ipairs(explored or {}) do
+			if texture.textureWidth > 0 and texture.textureHeight > 0 then
+				count = count + 1
+			end
+		end
+		return count
 	end,
 }
 
@@ -611,7 +620,10 @@ CriteriaTypes.tabard = {
 -- Exemple : { type = "questCount", what = "libraryBooks", value = 10 }
 CriteriaTypes.questCount = {
 	fields = { "what", "value" },
-	progressBar = true,
+	-- Pas de barre « 0 / 1 » : une seule quête d'une liste suffit.
+	progressBar = function(criterion)
+		return criterion.value > 1
+	end,
 	describe = function(criterion)
 		return L.CRITERIA_QUEST_LISTS[criterion.what] or tostring(criterion.what)
 	end,
@@ -652,6 +664,39 @@ CriteriaTypes.tabards = {
 	end,
 }
 
+-- Double spécialisation de talents débloquée : plus d'un groupe de talents
+-- (GetNumSpecGroups, comme le cadre des talents de Forever). Rétroactif.
+-- Exemple : { type = "dualSpec" }
+CriteriaTypes.dualSpec = {
+	fields = {},
+	progressBar = false,
+	describe = function()
+		return L.CRITERIA_DUAL_SPEC
+	end,
+	goal = function()
+		return 1
+	end,
+	current = function()
+		return GetNumSpecGroups and (GetNumSpecGroups() or 0) > 1 and 1 or 0
+	end,
+}
+
+-- Survivre à une chute de value mètres ou plus, vue en direct
+-- (Core/Falls.lua). Pas rétroactif. Exemple : { type = "fall", value = 65 }
+CriteriaTypes.fall = {
+	fields = { "value" },
+	progressBar = true,
+	describe = function()
+		return L.CRITERIA_FALL
+	end,
+	goal = function(criterion)
+		return criterion.value
+	end,
+	current = function()
+		return math.floor(ns.Database:GetBestFall())
+	end,
+}
+
 -- Un rare tué par un personnage du compte, vu en direct par Engine
 -- (Database:RecordRareKill). Pas rétroactif. id = numéro de la créature.
 -- Exemple : { type = "rare", id = 79 }
@@ -689,6 +734,68 @@ CriteriaTypes.perfectRoll = {
 	end,
 	current = function(criterion)
 		return ns.Database:HasPerfectRoll(criterion.what) and 1 or 0
+	end,
+}
+
+-- Liste non vide de nombres.
+local function IsIdList(value)
+	if type(value) ~= "table" or #value == 0 then
+		return false
+	end
+	for _, id in ipairs(value) do
+		if type(id) ~= "number" then
+			return false
+		end
+	end
+	return true
+end
+
+-- Lancer un sort, vu en direct par Core/Casts.lua (Database:RecordAction).
+-- Pas rétroactif.
+--   key      : nom unique du critère dans la sauvegarde
+--   spells   : sorts qui comptent (un seul suffit)
+--   npc      : (facultatif) créature qui doit être en cible
+--   equipped : (facultatif) groupes d'objets à porter : un objet de chaque
+--              groupe
+--   holiday  : (facultatif) fête pendant laquelle le sort doit être lancé
+--              (voir HOLIDAYS dans Core/Casts.lua)
+-- Exemple : { type = "cast", key = "snowballCairne", spells = { 21343 },
+--             npc = 3057, holiday = "winterVeil" }
+-- text (facultatif) remplace le nom du premier sort dans l'UI.
+CriteriaTypes.cast = {
+	fields = { "key", "spells" },
+	progressBar = false,
+	key = function(criterion)
+		return "cast:" .. criterion.key
+	end,
+	describe = function(criterion)
+		local name = C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(criterion.spells[1])
+		return criterion.text or name or criterion.key
+	end,
+	goal = function()
+		return 1
+	end,
+	validate = function(criterion)
+		if type(criterion.key) ~= "string" or not IsIdList(criterion.spells)
+				or (criterion.npc ~= nil and type(criterion.npc) ~= "number") then
+			return L.DATA_ERR_CAST
+		end
+		if criterion.equipped ~= nil then
+			if type(criterion.equipped) ~= "table" or #criterion.equipped == 0 then
+				return L.DATA_ERR_EQUIPPED
+			end
+			for _, group in ipairs(criterion.equipped) do
+				if not IsIdList(group) then
+					return L.DATA_ERR_EQUIPPED
+				end
+			end
+		end
+		if criterion.holiday ~= nil and not ns.Casts:IsKnownHoliday(criterion.holiday) then
+			return L.DATA_ERR_HOLIDAY:format(tostring(criterion.holiday))
+		end
+	end,
+	current = function(criterion)
+		return ns.Database:HasAction(criterion.key) and 1 or 0
 	end,
 }
 

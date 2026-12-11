@@ -43,11 +43,30 @@ local queue = {}    -- { title, name, icon, points, achievementID }
 
 local ShowNext -- Release et ShowNext s'appellent l'une l'autre
 
+-- Ancre de la pile : le premier toast s'y pose, les suivants au-dessus. Sa
+-- position se règle en mode déplacement (menu du bouton de la minimap) et
+-- se garde dans la sauvegarde ; sinon, au-dessus des alertes Blizzard.
+local TOAST_WIDTH = 300
+local anchor = CreateFrame("Frame", "HFFToastAnchor", UIParent, "BackdropTemplate")
+anchor:SetSize(TOAST_WIDTH, TOAST_HEIGHT)
+anchor:SetClampedToScreen(true)
+anchor:SetFrameStrata("DIALOG")
+anchor:Hide()
+
+local function PlaceAnchor()
+	anchor:ClearAllPoints()
+	local x, y = ns.Database:GetToastPosition()
+	if x and y then
+		anchor:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", x, y)
+	else
+		anchor:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, ANCHOR_Y)
+	end
+end
+
 local function Relayout()
 	for index, frame in ipairs(visible) do
 		frame:ClearAllPoints()
-		frame:SetPoint("BOTTOM", UIParent, "BOTTOM", 0,
-			ANCHOR_Y + (index - 1) * (TOAST_HEIGHT + SPACING))
+		frame:SetPoint("BOTTOM", anchor, "BOTTOM", 0, (index - 1) * (TOAST_HEIGHT + SPACING))
 	end
 end
 
@@ -196,8 +215,74 @@ local function OnAchievementsEarned(achievementIDs, retroactive)
 	end
 end
 
+-- [[ Mode déplacement ]]
+-- L'ancre devient visible (cadre vert avec une consigne) : on la fait
+-- glisser, la pile des toasts suit. Clic droit sur le cadre, ou de nouveau
+-- l'entrée du menu, pour terminer.
+
+local function SetupMover()
+	anchor:SetBackdrop({
+		bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+		edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+		edgeSize = 12,
+		insets = { left = 3, right = 3, top = 3, bottom = 3 },
+	})
+	anchor:SetBackdropColor(0.1, 0.6, 0.1, 0.6)
+	anchor:SetBackdropBorderColor(0.3, 1, 0.3, 1)
+	local label = anchor:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+	label:SetPoint("TOPLEFT", 10, -10)
+	label:SetPoint("BOTTOMRIGHT", -10, 10)
+	label:SetText(L.TOASTS_MOVE_HINT)
+	anchor:SetMovable(true)
+	anchor:EnableMouse(true)
+	anchor:RegisterForDrag("LeftButton")
+	anchor:SetScript("OnDragStart", anchor.StartMoving)
+	anchor:SetScript("OnDragStop", function(self)
+		self:StopMovingOrSizing()
+		-- Gardé par rapport au coin bas gauche de l'écran.
+		ns.Database:SetToastPosition(self:GetLeft(), self:GetBottom())
+		PlaceAnchor()
+	end)
+	anchor:SetScript("OnMouseUp", function(_, mouseButton)
+		if mouseButton == "RightButton" then
+			Toasts:SetMoving(false)
+		end
+	end)
+end
+
+local moverReady = false
+
+function Toasts:SetMoving(moving)
+	if moving then
+		if not moverReady then
+			SetupMover()
+			moverReady = true
+		end
+		anchor:EnableMouse(true)
+		anchor:Show()
+		Log.Info(L.TOASTS_MOVE_ON)
+	else
+		anchor:EnableMouse(false)
+		anchor:Hide()
+		Log.Info(L.TOASTS_MOVE_OFF)
+	end
+end
+
+function Toasts:ToggleMoving()
+	self:SetMoving(not anchor:IsShown())
+end
+
+-- Retour à la position par défaut.
+function Toasts:ResetPosition()
+	ns.Database:SetToastPosition(nil, nil)
+	PlaceAnchor()
+	Relayout()
+	Log.Info(L.TOASTS_POSITION_RESET)
+end
+
 -- Appelé une fois à ADDON_LOADED.
 function Toasts:Init()
+	PlaceAnchor()
 	for _, atlas in ipairs(REQUIRED_ATLASES) do
 		if not C_Texture.GetAtlasInfo(atlas) then
 			Log.Error(L.TOAST_ATLAS_MISSING, atlas)

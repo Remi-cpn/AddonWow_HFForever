@@ -1,17 +1,30 @@
--- Suivi des hauts faits dans le suivi des objectifs de Blizzard
--- (ObjectiveTrackerFrame), comme le module des hauts faits du jeu
--- (Blizzard_AchievementObjectiveTracker.lua), avec nos données.
+-- Suivi des hauts faits sous le suivi des objectifs de Blizzard
+-- (ObjectiveTrackerFrame), avec l'apparence du module des hauts faits du jeu
+-- (Blizzard_AchievementObjectiveTracker.lua) et nos données.
 --
 --   - Liste par personnage, MAX_TRACKED hauts faits au plus
 --     (Database:GetTracked).
---   - Module rangé juste après celui des hauts faits de Blizzard.
 --   - Pour chaque haut fait : son nom, puis ses conditions non remplies
 --     (MAX_CRITERIA au plus, puis « ... »).
 --   - Clic : ouvre la fenêtre sur le haut fait ; Maj + clic : ne plus le
 --     suivre ; clic droit : menu.
 --   - Mis à jour à chaque évaluation du moteur ; un haut fait obtenu sort
 --     du suivi.
--- Le cadre est dans UI/Tracker.xml, chargé après ce fichier.
+--
+-- Le module n'est pas inscrit dans le suivi de Blizzard
+-- (ObjectiveTrackerManager:SetModuleContainer) : tout ce qu'un addon écrit
+-- dans ses tables est « teinté », et le suivi de Blizzard, en relisant ces
+-- valeurs, ne peut plus lire les auras secrètes (erreur de
+-- GetAuraDataByIndex dans son module Scénario). Le module vit donc dans
+-- notre propre conteneur (HFFTrackerContainer), avec nos propres réserves
+-- de cadres :
+--   - collé sous la dernière section du suivi de Blizzard, ou à sa place
+--     quand il est masqué ;
+--   - replié avec lui, avec la même opacité de fond et la même taille de
+--     texte.
+-- Du suivi de Blizzard, on ne fait que lire l'état et s'accrocher par
+-- hooksecurefunc et HookScript, qui ne le teintent pas.
+-- Les cadres sont dans UI/Tracker.xml, chargé après ce fichier.
 local _, ns = ...
 
 local L = ns.L
@@ -24,10 +37,16 @@ local MAX_TRACKED = 10
 local MAX_CRITERIA = 5
 local CRITERIA_TYPE_ACHIEVEMENT = "achievement"
 local CRITERIA_FLAG_PROGRESS_BAR = 0x00000001
--- Rang après le module des hauts faits de Blizzard (son uiOrder + 0,5).
-local ORDER_AFTER_BLIZZARD = 0.5
-local DEFAULT_BLIZZARD_ORDER = 6
-local REGISTER_RETRY_SECONDS = 1
+-- Écarts du conteneur de Blizzard (ObjectiveTrackerContainerTemplate) : son
+-- fond déborde de 30 à gauche et de 5 à droite, et descend de 10 sous la
+-- dernière section.
+local BACKGROUND_LEFT = 30
+local BACKGROUND_RIGHT = 5
+local BOTTOM_PADDING = 10
+-- Marge laissée en bas de l'écran, et place donnée au module tant que le
+-- conteneur n'a pas encore de position.
+local SCREEN_BOTTOM_MARGIN = 10
+local FALLBACK_HEIGHT = 400
 
 local function ShowError(message)
 	UIErrorsFrame:AddMessage(message, 1.0, 0.1, 0.1, 1.0)
@@ -80,6 +99,67 @@ function Tracker:Untrack(achievementID)
 	end
 end
 
+-- [[ Réserves de cadres ]]
+-- Celles du gestionnaire de Blizzard (ObjectiveTrackerManager:AcquireFrame)
+-- sont partagées par modèle avec ses propres modules : un bloc ou une ligne
+-- rendu par nous y serait repris teinté.
+
+local pools = nil
+local frameTypes = {} -- [modèle] = type de cadre
+
+local function AcquireFrame(parent, template)
+	if not pools then
+		pools = CreateFramePoolCollection()
+	end
+	local frameType = frameTypes[template]
+	if not frameType then
+		local info = C_XMLUtil.GetTemplateInfo(template)
+		frameType = info and info.type or "Frame"
+		frameTypes[template] = frameType
+	end
+	local frame, isNew = pools:GetOrCreatePool(frameType, parent, template):Acquire()
+	if isNew then
+		frame.template = template -- lu par FreeBlock et GetLine
+	end
+	return frame, isNew
+end
+
+local function ReleaseFrame(frame)
+	pools:Release(frame)
+end
+
+-- Lignes d'un bloc, prises dans nos réserves : ObjectiveTrackerBlockMixin
+-- GetLine et FreeLine, au gestionnaire près.
+local BlockMixin = {}
+
+function BlockMixin:GetLine(objectiveKey, optTemplate)
+	local template = optTemplate or self.parentModule.lineTemplate
+	local line = self:GetExistingLine(objectiveKey)
+	if line and line.template ~= template then
+		self:FreeLine(line)
+		line = nil
+	end
+	if not line then
+		line = AcquireFrame(self, template)
+		line:SetParent(self)
+		line:Show()
+	end
+	self.usedLines[objectiveKey] = line
+	line.objectiveKey = objectiveKey
+	line.parentBlock = self
+	line.used = true
+	return line
+end
+
+function BlockMixin:FreeLine(line)
+	self.usedLines[line.objectiveKey] = nil
+	ReleaseFrame(line)
+	line:Hide()
+	if line.OnFree then
+		line:OnFree(self)
+	end
+end
+
 -- [[ Module du suivi des objectifs ]]
 
 local settings = {
@@ -89,6 +169,30 @@ local settings = {
 }
 
 HFFAchievementTrackerMixin = CreateFromMixins(ObjectiveTrackerModuleMixin, settings)
+
+-- Les blocs aussi viennent de nos réserves (ObjectiveTrackerModuleMixin
+-- AcquireFrame et FreeBlock, au gestionnaire près).
+function HFFAchievementTrackerMixin:AcquireFrame(template)
+	local frame, isNew = AcquireFrame(self, template)
+	frame:SetParent(self.ContentsFrame)
+	if isNew and frame.GetLine then
+		Mixin(frame, BlockMixin)
+	end
+	return frame, isNew
+end
+
+function HFFAchievementTrackerMixin:FreeBlock(block)
+	local fromFreeBlock = true
+	self:RemoveBlockFromCache(block, fromFreeBlock)
+	block:Free()
+	self.usedBlocks[block.template][block.id] = nil
+	ReleaseFrame(block)
+	self:OnFreeBlock(block)
+end
+
+function HFFAchievementTrackerMixin:GetContextMenuParent()
+	return self.parentContainer
+end
 
 -- Texte d'une condition, comme le module de Blizzard : « x/y nom » pour une
 -- barre de progression, le nom du haut fait visé pour un méta.
@@ -155,7 +259,9 @@ end
 
 function HFFAchievementTrackerMixin:OnBlockHeaderClick(block, mouseButton)
 	local achievementID = block.id
-	if IsModifiedClick("QUESTWATCHTOGGLE") then
+	if ns.Links:WantsInsert() then
+		ns.Links:Insert(achievementID)
+	elseif IsModifiedClick("QUESTWATCHTOGGLE") then
 		Tracker:Untrack(achievementID)
 	elseif mouseButton ~= "RightButton" then
 		OpenAchievement(achievementID)
@@ -176,35 +282,99 @@ function HFFAchievementTrackerMixin:OnBlockHeaderClick(block, mouseButton)
 	end
 end
 
--- Rattache le module au suivi des objectifs, une fois celui-ci prêt
--- (ObjectiveTrackerManager:Init, après PLAYER_ENTERING_WORLD et
--- VARIABLES_LOADED).
-local function Register()
+-- [[ Conteneur ]]
+-- Ce que le conteneur de Blizzard (ObjectiveTrackerContainerMixin) fait pour
+-- ses modules, pour notre seul module : MarkDirty, IsCollapsed, Update.
+
+HFFTrackerContainerMixin = {}
+
+-- Replié avec le suivi de Blizzard, tant que celui-ci est affiché (masqué,
+-- son bouton pour déplier n'est plus là).
+function HFFTrackerContainerMixin:IsCollapsed()
+	local blizzard = ObjectiveTrackerFrame
+	return (blizzard and blizzard:IsShown() and blizzard:IsCollapsed()) and true or false
+end
+
+-- Mises à jour regroupées à l'image suivante.
+function HFFTrackerContainerMixin:MarkDirty()
+	if self.updatePending then
+		return
+	end
+	self.updatePending = true
+	C_Timer.After(0, function()
+		self.updatePending = false
+		self:Update()
+	end)
+end
+
+-- Place jusqu'au bas de l'écran.
+function HFFTrackerContainerMixin:GetAvailableHeight()
+	local top = self:GetTop()
+	if not top then
+		return FALLBACK_HEIGHT
+	end
+	return math.max(top - (UIParent:GetBottom() or 0) - SCREEN_BOTTOM_MARGIN, 0)
+end
+
+function HFFTrackerContainerMixin:Update()
 	local module = GetModule()
-	local manager, container = ObjectiveTrackerManager, ObjectiveTrackerFrame
-	if not module or not manager or not container then
-		Log.Debug("Tracker: suivi des objectifs absent")
-		return
+	module:Update(self:GetAvailableHeight())
+	if module:GetContentsHeight() > 0 and not self:IsCollapsed() then
+		self:SetHeight(module:GetHeight() + BOTTOM_PADDING)
+		self:Show()
+	else
+		self:Hide()
 	end
-	if not manager.containers or not manager.containers[container] then
-		C_Timer.After(REGISTER_RETRY_SECONDS, Register)
-		return
+end
+
+-- Sous la dernière section du suivi de Blizzard quand il est affiché : le bas
+-- de son fond suit cette section. À sa place quand il est masqué (aucun
+-- objectif à suivre).
+function HFFTrackerContainerMixin:Reposition()
+	local blizzard = ObjectiveTrackerFrame
+	self:ClearAllPoints()
+	if blizzard:IsShown() then
+		self:SetPoint("TOPLEFT", blizzard.NineSlice, "BOTTOMLEFT", BACKGROUND_LEFT, 0)
+		self:SetPoint("TOPRIGHT", blizzard.NineSlice, "BOTTOMRIGHT", -BACKGROUND_RIGHT, 0)
+	else
+		self:SetPoint("TOPLEFT", blizzard, "TOPLEFT")
+		self:SetPoint("TOPRIGHT", blizzard, "TOPRIGHT")
 	end
-	if not manager.canAddModules then
-		return
+	self:MarkDirty()
+end
+
+-- Suit le suivi de Blizzard sans rien écrire dans ses tables : HookScript et
+-- hooksecurefunc s'exécutent après lui, sans le teinter.
+local function AttachToBlizzard(container)
+	local blizzard = ObjectiveTrackerFrame
+	local function Reposition()
+		container:Reposition()
 	end
-	local blizzard = AchievementObjectiveTracker
-	module.uiOrder = (blizzard and blizzard.uiOrder or DEFAULT_BLIZZARD_ORDER) + ORDER_AFTER_BLIZZARD
-	manager:SetModuleContainer(module, container)
-	Log.Debug("Tracker: module rattaché")
+	local function MarkDirty()
+		container:MarkDirty()
+	end
+	blizzard:HookScript("OnShow", Reposition)
+	blizzard:HookScript("OnHide", Reposition)
+	hooksecurefunc(blizzard, "SetCollapsed", MarkDirty)
+	hooksecurefunc(blizzard, "SetBackgroundAlpha", function(_, alpha)
+		container.NineSlice:SetAlpha(alpha)
+	end)
+	if ObjectiveTrackerManager and ObjectiveTrackerManager.SetTextSize then
+		hooksecurefunc(ObjectiveTrackerManager, "SetTextSize", MarkDirty)
+	end
+	container.NineSlice:SetAlpha(blizzard.NineSlice:GetAlpha())
+	container:Reposition()
 end
 
 -- Appelé à ADDON_LOADED.
 function Tracker:Init()
-	if not GetModule() then
+	local module, container = GetModule(), HFFTrackerContainer
+	if not module or not container or not ObjectiveTrackerFrame then
+		Log.Debug("Tracker: suivi des objectifs absent")
 		return
 	end
-	EventUtil.ContinueAfterAllEvents(Register, "PLAYER_ENTERING_WORLD", "VARIABLES_LOADED")
+	module:SetContainer(container)
+	AttachToBlizzard(container)
 	ns.Engine:RegisterEvaluationListener(Refresh)
 	ns.Engine:RegisterListener(function(achievementIDs)
 		for _, achievementID in ipairs(achievementIDs) do

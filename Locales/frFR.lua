@@ -25,6 +25,10 @@ L.CMD_HELP_DEV_HEADER = "Commandes de développement (absentes de la version pub
 L.CMD_HELP_DEBUG = "/hff debug : active ou désactive le mode debug"
 L.CMD_HELP_TEST = "/hff test [catégorie] : résumé des données, ou détail d'une catégorie (ex. /hff test 51)"
 L.CMD_HELP_TOAST = "/hff toast [nombre|resume] : affiche des toasts de test"
+L.CMD_HELP_ANNOUNCE = "/hff annonce [id] : annonce de test au groupe (et en /dire en instance), 3 secondes après (ne touchez à rien)"
+L.ANNOUNCE_TEST = "annonce de test dans %d secondes : ne touchez ni au clavier ni à la souris."
+L.ANNOUNCE_ONE = "J'ai obtenu le haut fait %s ! (HF Forever)"
+L.ANNOUNCE_MANY = "J'ai obtenu les hauts faits %s ! (HF Forever)"
 L.CMD_HELP_RESET = "/hff reset confirmer : efface les hauts faits obtenus et relance la détection"
 L.CMD_UNKNOWN = "commande inconnue : « %s ». Tape /hff aide."
 L.SOUND_ON = "son des toasts activé."
@@ -90,6 +94,21 @@ L.TAB_ACHIEVEMENTS = ACHIEVEMENTS or "Hauts faits"
 L.CATEGORY_SUMMARY = ACHIEVEMENT_SUMMARY_CATEGORY or "Résumé"
 -- Onglet des notes de version (UI/Changelog.lua)
 L.TAB_CHANGELOG = "Notes de version"
+L.TAB_STATISTICS = "Statistiques"
+L.STAT_CATEGORY_HFF = "HF Forever"
+L.STAT_ACHIEVEMENTS = "Hauts faits obtenus"
+L.STAT_POINTS = "Points de hauts faits"
+L.STAT_RARES = "Rares tués"
+L.STAT_BOSSES = "Boss vus vaincus"
+L.STAT_FALL = "Plus haute chute survécue"
+L.STAT_FALL_VALUE = "%d m"
+L.STAT_TABARDS = "Tabards différents portés"
+L.STAT_ROLL_NEED = "Jet de 100 en besoin"
+L.STAT_ROLL_GREED = "Jet de 100 en cupidité"
+L.STAT_TRACKED = "Hauts faits suivis (ce personnage)"
+L.STAT_YES = "Oui"
+L.STAT_NO = "Non"
+L.STAT_EMPTY = "Aucune statistique dans cette catégorie."
 L.CHANGELOG_LATEST = "Dernière version"
 L.CHANGELOG_VERSION = "Version %s"
 L.BACK = BACK or "Retour"
@@ -122,6 +141,8 @@ L.OPTION_TOASTS = "Afficher les toasts"
 L.OPTION_TOASTS_TOOLTIP = "Affiche une alerte à l'écran quand un haut fait est obtenu. Le message dans le chat reste toujours affiché."
 L.OPTION_SOUND = "Son des toasts"
 L.OPTION_SOUND_TOOLTIP = "Joue le son de haut fait avec chaque toast."
+L.OPTION_ANNOUNCE = "Annoncer mes hauts faits"
+L.OPTION_ANNOUNCE_TOOLTIP = "À chaque haut fait obtenu, votre personnage l'annonce à son groupe (et en /dire en instance), puis acclame."
 L.OPTIONS_IN_COMBAT = "les options ne s'ouvrent pas en combat."
 
 -- Bouton de minimap
@@ -129,6 +150,20 @@ L.MINIMAP_TOOLTIP_CLICK = "Clic gauche : ouvrir les hauts faits"
 L.MINIMAP_TOOLTIP_RIGHTCLICK = "Clic droit : menu"
 L.MENU_OPEN = "Ouvrir les hauts faits"
 L.MENU_OPTIONS = "Options"
+L.CREATURE_DONE = "Tué"
+L.CREATURE_TODO = "À tuer"
+L.CREATURE_DONE_GENERIC = "Fait"
+L.CREATURE_TODO_GENERIC = "À faire"
+L.LINK_POINTS = "%d points"
+L.LINK_EARNED = "Obtenu le %s"
+L.LINK_NOT_EARNED = "Pas encore obtenu"
+L.LINK_CLICK_HINT = "Clic : ouvrir le haut fait"
+L.MENU_MOVE_TOASTS = "Déplacer les toasts"
+L.MENU_RESET_TOASTS = "Remettre les toasts à leur place"
+L.TOASTS_MOVE_HINT = "Toasts de HF Forever\nGlissez pour déplacer\nClic droit pour terminer"
+L.TOASTS_MOVE_ON = "déplacez le cadre vert, puis clic droit dessus pour terminer."
+L.TOASTS_MOVE_OFF = "position des toasts enregistrée."
+L.TOASTS_POSITION_RESET = "toasts remis à leur place d'origine."
 
 -- Critères
 L.CRITERIA_LEVEL = "Atteindre le niveau %d"
@@ -139,10 +174,19 @@ L.CRITERIA_QUEST = "Quête %d"
 L.CRITERIA_WEAPON_SKILLS = "Compétences d'armes à %d"
 L.CRITERIA_TABARD = "Tabard équipé"
 L.CRITERIA_TABARDS = "Tabards différents équipés"
+L.CRITERIA_FALL = "Plus haute chute survécue (mètres)"
+L.CRITERIA_DUAL_SPEC = "Double spécialisation des talents"
 L.CRITERIA_BANK_SLOTS = "Emplacements de banque achetés"
 L.CRITERIA_HAIRCUT = "Nouvelle coupe chez le coiffeur"
 L.CRITERIA_QUEST_LISTS = {
 	libraryBooks = "Livres de bibliothèque rendus",
+	valthalakBest = "Garder le meilleur pour la fin",
+	onyxiaAttunement = "Amulette drakefeu",
+	winterVeilMetzen = "Metzen le renne sauvé",
+	winterVeilGreench = "Friandises volées des Gourmandises Fumebois",
+	winterVeilTreats = "Des friandises pour Grand-père Hiver",
+	winterVeilHero = "Le héros du jour",
+	winterVeilPresents = "Un cadeau du Voile d'hiver ouvert",
 }
 L.CRITERIA_PERFECT_ROLL = {
 	greed = "Obtenir 100 sur un jet de cupidité",
@@ -199,6 +243,9 @@ L.DATA_ERR_PERFECT_ROLL = "jet « %s » inconnu (need ou greed)"
 L.DATA_ERR_QUEST_LIST = "liste de quêtes « %s » inconnue, voir Data/Books.lua"
 L.DATA_ERR_MAP = "carte %s introuvable dans le jeu"
 L.DATA_ERR_EXPLORE_TOTAL = "pas de total d'exploration pour la carte %s (art %s), voir Data/ExplorationTotals.lua"
+L.DATA_ERR_CAST = "cast demande key (texte), spells (liste d'id de sorts) et, au besoin, npc (id de créature)"
+L.DATA_ERR_EQUIPPED = "equipped doit être une liste de listes d'id d'objets"
+L.DATA_ERR_HOLIDAY = "fête « %s » inconnue, voir Core/Casts.lua"
 
 -------------------------------------------------------------------------------
 -- Catégories et hauts faits, rangés par id. Chaque entrée remplace celle de
@@ -232,7 +279,13 @@ Override(L.CATEGORY_NAMES, {
 	[51] = "Classiques",
 	[52] = "Forever",
 	[53] = "Raids",
+	[9] = "Événements mondiaux",
+	[91] = "Voile d'hiver",
 })
+
+-- Noms anglais gardés avant leur remplacement : un lien « [ Name ] » envoyé
+-- par un joueur anglophone est aussi reconnu (UI/Links.lua).
+L.ACHIEVEMENT_NAMES_ENUS = CopyTable(L.ACHIEVEMENT_NAMES)
 
 Override(L.ACHIEVEMENT_NAMES, {
 	-- Général
@@ -554,6 +607,36 @@ Override(L.ACHIEVEMENT_NAMES, {
 	[293] = "Chasseur de têtes des donjons",
 	-- Quêtes : suite de Valthalak
 	[294] = "Seigneur Valthalak tué",
+	-- Général : chute
+	[295] = "On descend ?",
+	[296] = "Prix Darwin",
+	[306] = "Double spécialisation des talents",
+	[307] = "Camping Paradis",
+	-- Réputations de Forever
+	[297] = "Gardiens d'émeraude",
+	[298] = "Éclaireurs du Cercle cénarien",
+	[299] = "Terrier des Peau-d'écorce",
+	[300] = "Druides de la Noctegriffe",
+	[301] = "Gardiens d'Hyjal",
+	[302] = "Les Guetteurs",
+	[303] = "Poudremèche",
+	[304] = "Héros de Forever",
+	-- Raids
+	[305] = "Harmonisation : repaire d'Onyxia",
+	-- Événements mondiaux : Voile d'hiver
+	[308] = "Allez Metzen !",
+	[309] = "A-BO-MI-NA-BLE !",
+	[310] = "Des friandises pour Grand-père Hiver",
+	[311] = "Le héros du jour",
+	[312] = "Avez-vous été sage, cette année ?",
+	[313] = "Blague de Noël",
+	[314] = "Blague de Noël",
+	[315] = "Vive le vent d'hiver",
+	[316] = "Gourmet du Voile d'hiver",
+	[317] = "Un Voile d'hiver entre amis",
+	[318] = "Un Voile d'hiver entre amis",
+	[319] = "Joyeuses fêtes !",
+	[320] = "Joyeuses fêtes !",
 })
 
 Override(L.ACHIEVEMENT_DESCRIPTIONS, {
@@ -862,6 +945,32 @@ Override(L.ACHIEVEMENT_DESCRIPTIONS, {
 	[292] = "Faire apparaître et tuer Lyn l'Ignoré dans la cité de Dalaran.",
 	[293] = "Accomplir les hauts faits de chasseur de têtes des donjons.",
 	[294] = "Terminer la suite de quêtes qui commence par Une proposition sérieuse et finit par Garder le meilleur pour la fin.",
+	[295] = "Faire une chute de 65 mètres sans mourir.",
+	[296] = "Mourir noyé, d'épuisement, d'une chute et dans le feu ou la lave.",
+	[306] = "Apprendre la double spécialisation des talents.",
+	[307] = "Établir 50 campements.",
+	[297] = "Être exalté auprès des Gardiens d'émeraude.",
+	[298] = "Être exalté auprès des Éclaireurs du Cercle cénarien.",
+	[299] = "Être exalté auprès du Terrier des Peau-d'écorce.",
+	[300] = "Être exalté auprès des Druides de la Noctegriffe.",
+	[301] = "Être exalté auprès des Gardiens d'Hyjal.",
+	[302] = "Être exalté auprès des Guetteurs.",
+	[303] = "Être exalté auprès de Poudremèche.",
+	[304] = "Être exalté auprès des 7 factions de WoW: Forever ouvertes aux deux camps.",
+	[305] = "Obtenir l'amulette drakefeu, qui ouvre le repaire d'Onyxia.",
+	[308] = "Sauver Metzen le renne.",
+	[309] = "Achever la quête de récupération des friandises volées des Gourmandises Fumebois et recevoir un grand merci des Gourmandises Fumebois.",
+	[310] = "Terminer la quête Des friandises pour Grand-père Hiver.",
+	[311] = "Terminer la quête Le héros du jour.",
+	[312] = "Ouvrir l'un des cadeaux sous l'arbre du Voile d'hiver lorsqu'ils sont disponibles.",
+	[313] = "Lancer une boule de neige sur Cairne Sabot-de-sang pendant la fête du Voile d'hiver.",
+	[314] = "Lancer une boule de neige sur le roi Magni Barbe-de-bronze pendant la fête du Voile d'hiver.",
+	[315] = "Pendant la fête du Voile d'hiver, porter des vêtements et des bottes d'hiver et manger un gâteau aux fruits secs de Graccu.",
+	[316] = "Pendant la fête du Voile d'hiver, cuisiner un biscuit au pain d'épices et un lait de poule.",
+	[317] = "Lancer du gui sur les « frères » de l'Alliance pendant la fête du Voile d'hiver.",
+	[318] = "Lancer du gui sur frère Malach pendant la fête du Voile d'hiver.",
+	[319] = "Accomplir les hauts faits du Voile d'hiver ci-dessous.",
+	[320] = "Accomplir les hauts faits du Voile d'hiver ci-dessous.",
 })
 
 Override(L.CRITERIA_TEXTS, {
@@ -911,6 +1020,21 @@ Override(L.CRITERIA_TEXTS, {
 	[203] = { "Immol'thar" },
 	[205] = { "Balnazzar" },
 	[207] = { "Gouffre de Ragefeu ou salle des Thanes" },
+	-- Voile d'hiver : créature visée
+	[313] = { "Cairne Sabot-de-sang" },
+	[314] = { "Roi Magni Barbe-de-bronze" },
+	[317] = {
+		"Frère Joshua à Hurlevent",
+		"Frère Nimetz dans la vallée de Strangleronce",
+		"Frère Anton à la Combe de Nijel",
+		"Frère Crowley à Hurlevent",
+		"Frère Kristoff à Hurlevent",
+		"Frère Karman à Theramore",
+		"Frère Cassius à Hurlevent",
+		"Frère Wilhelm à Comté-de-l'Or",
+		"Frère Benjamin à Hurlevent",
+	},
+	[318] = { "Frère Malach à Fossoyeuse" },
 })
 
 -- Noms des rares, ceux du client français (relevés dans le cache de noms

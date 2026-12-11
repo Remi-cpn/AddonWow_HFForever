@@ -61,6 +61,9 @@ local DEFAULTS = {
 		enabled = true,
 		sound = true,
 	},
+	-- Annonce au groupe et en /dire, puis /cheer, à chaque haut fait obtenu
+	-- (UI/Announce.lua).
+	announce = true,
 	-- [achievementID] = { date, order, character = "Nom-Royaume",
 	--                     retroactive = true si détecté à la connexion }
 	-- Pour un haut fait rétroactif, la date est celle de la détection : la
@@ -94,6 +97,13 @@ local DEFAULTS = {
 	-- Rares tués, vus en direct (Engine) : [npcID] = { [guid] = date du
 	-- premier }. Seule trace : jamais effacée par /hff reset.
 	rareKills = {},
+	-- Plus haute chute survécue, vue en direct (Core/Falls.lua) : [guid] =
+	-- hauteur en mètres. Seule trace : jamais effacée par /hff reset.
+	falls = {},
+	-- Sorts lancés qui remplissent un critère « cast », vus en direct
+	-- (Core/Casts.lua) : [clé du critère] = { [guid] = date du premier }.
+	-- Seule trace : jamais effacée par /hff reset.
+	actions = {},
 	-- Hauts faits suivis (UI/Tracker.lua), par personnage, dans l'ordre où
 	-- ils ont été ajoutés : [guid] = { achievementID, ... }.
 	tracked = {},
@@ -231,6 +241,29 @@ end
 
 function Database:SetToastEnabled(enabled)
 	data.toasts.enabled = enabled and true or false
+end
+
+-- Position de la pile des toasts (coin bas gauche, par rapport à celui de
+-- l'écran), ou nil pour la position par défaut.
+function Database:GetToastPosition()
+	local x, y = data.toasts.x, data.toasts.y
+	if type(x) == "number" and type(y) == "number" then
+		return x, y
+	end
+	return nil
+end
+
+function Database:SetToastPosition(x, y)
+	data.toasts.x = type(x) == "number" and x or nil
+	data.toasts.y = type(y) == "number" and y or nil
+end
+
+function Database:IsAnnounceEnabled()
+	return data.announce == true
+end
+
+function Database:SetAnnounceEnabled(enabled)
+	data.announce = enabled and true or false
 end
 
 function Database:GetSchemaVersion()
@@ -388,6 +421,30 @@ function Database:HasHaircut()
 	return next(data.haircuts) ~= nil
 end
 
+-- Garde la plus haute chute survécue de ce personnage ; true si c'est un
+-- nouveau record.
+function Database:RecordFall(guid, height)
+	if type(guid) ~= "string" or type(height) ~= "number" then
+		return false
+	end
+	if height <= (data.falls[guid] or 0) then
+		return false
+	end
+	data.falls[guid] = height
+	return true
+end
+
+-- Plus haute chute survécue, tous personnages du compte (mètres).
+function Database:GetBestFall()
+	local best = 0
+	for _, height in pairs(data.falls) do
+		if type(height) == "number" and height > best then
+			best = height
+		end
+	end
+	return best
+end
+
 -- Liste des hauts faits suivis par le personnage connecté (à ne pas
 -- modifier : passer par SetTracked).
 function Database:GetTracked()
@@ -443,16 +500,60 @@ function Database:RecordRareKill(npcID, guid)
 	return true
 end
 
+-- Nombre de rares différents vus tués, tous personnages du compte.
+function Database:CountRareKills()
+	local count = 0
+	for _, kills in pairs(data.rareKills) do
+		if type(kills) == "table" and next(kills) ~= nil then
+			count = count + 1
+		end
+	end
+	return count
+end
+
+-- Nombre de boss différents vus vaincus en direct, tous personnages.
+function Database:CountBossKills()
+	local count = 0
+	for _, kills in pairs(data.bossKills) do
+		if type(kills) == "table" and next(kills) ~= nil then
+			count = count + 1
+		end
+	end
+	return count
+end
+
 -- true si un personnage du compte a déjà été vu tuer ce rare.
 function Database:HasRareKill(npcID)
 	local kills = data.rareKills[npcID]
 	return type(kills) == "table" and next(kills) ~= nil
 end
 
+-- Enregistre un critère « cast » rempli par ce personnage (la première date
+-- est gardée). true si c'est le premier pour ce personnage.
+function Database:RecordAction(key, guid)
+	local seen = data.actions[key]
+	if type(seen) ~= "table" then
+		seen = {}
+		data.actions[key] = seen
+	end
+	if seen[guid] then
+		return false
+	end
+	seen[guid] = time()
+	return true
+end
+
+-- true si un personnage du compte a déjà rempli ce critère « cast ».
+function Database:HasAction(key)
+	local seen = data.actions[key]
+	return type(seen) == "table" and next(seen) ~= nil
+end
+
 -- Efface hauts faits et progression ; les réglages, les boss vaincus vus
 -- en direct (bossKills), les tabards vus (tabards), les jets de 100
--- (perfectRolls), les coupes (haircuts) et les rares tués (rareKills),
--- introuvables autrement, sont conservés.
+-- (perfectRolls), les coupes (haircuts), les rares tués (rareKills), les
+-- chutes (falls) et les sorts lancés (actions), introuvables autrement, sont
+-- conservés.
 function Database:ResetAchievements()
 	data.completed = {}
 	data.progress = {}

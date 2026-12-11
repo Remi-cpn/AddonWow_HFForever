@@ -579,8 +579,13 @@ function Button:OnLoad()
 	self:Collapse()
 end
 
--- Maj + clic : suivre ou ne plus suivre, comme chez Blizzard.
+-- Maj + clic, comme chez Blizzard : avec la saisie du chat ouverte, écrit
+-- le lien du haut fait ; sinon, suivre ou ne plus suivre.
 function Button:OnClick()
+	if self.id and ns.Links:WantsInsert() then
+		ns.Links:Insert(self.id)
+		return
+	end
 	if IsModifiedClick("QUESTWATCHTOGGLE") and self:CanTrack() then
 		self:ToggleTracking()
 		return

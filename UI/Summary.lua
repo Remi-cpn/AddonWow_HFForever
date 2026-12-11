@@ -12,9 +12,10 @@ local API = ns.API
 local Summary = {}
 ns.Summary = Summary
 
--- Blizzard Mainline en affiche 3 ; HF Forever en affiche 4, pour laisser
--- la place à 4 rangées de barres de catégorie en dessous.
-local MAX_ACHIEVEMENTS = 4
+-- 3, comme Blizzard Mainline : la place libérée sous la liste sert à la 5e
+-- rangée de barres de catégorie (9 catégories depuis Événements mondiaux).
+-- Hauteur de la liste : Summary.Achievements dans UI/MainWindow.xml.
+local MAX_ACHIEVEMENTS = 3
 
 -- Places libres : les premiers hauts faits non obtenus de cette liste,
 -- grisés. Équivalent de ACHIEVEMENTUI_DEFAULTSUMMARYACHIEVEMENTS.
